@@ -5,23 +5,26 @@ using System.Text;
 
 public class App
 {
-    // ثغرة 1: تخزين مفتاح سري بشكل ثابت داخل الكود (Hardcoded Secret)
-    private const string ApiSecret = "sk_live_51N9x8y7z6a5b4c3d2e1f";
+    // إصلاح 1: قراءة المفتاح السري من متغيرات البيئة
+    private readonly string _apiSecret = Environment.GetEnvironmentVariable("API_SECRET") ?? "";
 
-    // ثغرة 2: استخدام خوارزمية تشفير ضعيفة (MD5)
+    // إصلاح 2: استخدام خوارزمية تشفير آمنة (SHA-256)
     public byte[] HashPassword(string password)
     {
-        using (var md5 = MD5.Create())
+        using (var sha256 = SHA256.Create())
         {
-            return md5.ComputeHash(Encoding.UTF8.GetBytes(password));
+            return sha256.ComputeHash(Encoding.UTF8.GetBytes(password));
         }
     }
 
-    // ثغرة 3: قابلية حقن قواعد البيانات (SQL Injection)
+    // إصلاح 3: استخدام الاستعلامات المعلمة الآمنة لمنع SQL Injection
     public void GetUser(string username, SqlConnection conn)
     {
-        string query = "SELECT * FROM Users WHERE Username = '" + username + "'";
-        SqlCommand cmd = new SqlCommand(query, conn);
-        cmd.ExecuteReader();
+        string query = "SELECT * FROM Users WHERE Username = @username";
+        using (SqlCommand cmd = new SqlCommand(query, conn))
+        {
+            cmd.Parameters.AddWithValue("@username", username);
+            cmd.ExecuteReader();
+        }
     }
 }
